@@ -120,6 +120,20 @@ Ten of them, listed in `S.ITEMS` and rolled by `pickItem()` in `hazards.js`:
 **Style points** for mini-turbos, stunts, slipstreams and landing hits; -120 for hitting a pedestrian. Shown live
 in the HUD and ranked on the results screen.
 
+**Phones** (`public/touch.js`). On-screen pads appear when
+`matchMedia('(hover: none) and (pointer: coarse)')` matches; `?touch=1` / `?touch=0` force it either
+way. The pads set **the same `keys` flags the keyboard sets** and nothing else - physics, prediction
+and netcode cannot tell a thumb from a key, and that is the rule to keep. Left thumb steers, right
+thumb has DRIFT / ITEM / BRAKE, and **AUTO GO** (on by default) holds the throttle via
+`touch.update()` each frame so a new player only has to steer; toggling it off reveals a GO pedal.
+Brake clears `keys.up` immediately rather than waiting for the next frame. Every pad releases on
+`pointerup`, `pointercancel`, `lostpointercapture`, window blur and page-hide, so a pad can never
+stick down. A portrait overlay (`#rotate`) nags for landscape, and the `@media (max-height: 460px)`
+block shrinks the HUD - **check nothing lands on the minimap** when adding corner UI there; AUTO GO
+and the voice button both did at first.
+`MOBILE` in `scene3d.js` turns shadows off, caps pixel ratio at 1.5, halves the particle pools and
+pulls the fog in - shadows are by far the biggest cost on a phone GPU.
+
 3 zebra crossings with 9 pedestrians (`PEDS_PER_CROSSING`; hitting one: spin-out, stop, lose your item), 3 jump
 ramps, 7 boost pads, 4 rows of 4 item boxes (2 live, 2 mystery), walls both sides. Controls: WASD/arrows, `SHIFT` (or `X`) =
 drift/stunt, `SPACE` = item (S+Space = bomb backwards), `C` = chase/cockpit camera, `M` = mute.
@@ -156,14 +170,52 @@ WebRTC voice chat, reserved sounds, and the four new items.
   is https. Costs: the PC must stay on and the quick tunnel's URL changes every run.
   Note the tunnel exposes the machine publicly, so **the user starts it themselves** - do not run
   `npm run host` for them.
+
+### Port 3000 belongs to the owner. Test on 3100.
+**Never run `taskkill` on whatever is listening on port 3000, and never assume it is yours.** The
+owner hosts real games for friends on 3000; killing that process ends their race with no warning,
+and it reports as `exit 1`, which looks exactly like a server crash. That happened once and cost a
+long hunt for a bug that did not exist - the "crash" was this agent's own `taskkill`.
+- Start test servers with `PORT=3100 node server.js` and only ever kill 3100.
+- Point test clients at `http://localhost:3100` (`URL=http://localhost:3100 npm run test:bots`).
+- Before touching any port, check whether something is already there and leave it alone.
+- A force-killed Node process on Windows exits with code **1**; a real crash leaves a stack trace in
+  the console and in `last-run.log`. If there is no stack trace, suspect a kill, not a bug.
+- `choosePort()` in `tools/host.js` keeps that failure friendly: if the port is busy it asks the
+  occupant for `/clips.json` to see whether Lap Rush is *already running* (says so plainly) and
+  otherwise steps up to the next free port. Its probe calls `listen(port)` with **no host argument**,
+  binding dual-stack `::` exactly as `server.js` does - probing `0.0.0.0` reports "free" on Windows
+  while something holds the IPv6 any-address, so the real server still died with EADDRINUSE.
 - **`HOST-THIS-GAME.bat` / `.command`** are double-click launchers so a *friend* can host without
   touching a terminal: they check for Node, run `npm install` on first use, then `npm run host`.
   The intended path for them is GitHub → Code → Download ZIP → unzip → double-click. Keep these
   friendly and dependency-free; they are the only files a non-technical player ever opens.
+- **`READ-ME-FIRST.txt`** is the plain-text guide that sits beside those launchers: how to start a
+  game, the controls, and what to do when it goes wrong. Deliberately `.txt` (double-clicks straight
+  into Notepad) and deliberately jargon-free. `README.md` is the developer document; keep the two in
+  step when hosting, controls or items change.
 - **A desktop app (Electron/Tauri) was considered and rejected**: ~100 MB and a build pipeline to
   wrap what is already a small Node script, and it would still need the same tunnel. Revisit only if
   players should host without installing Node at all - then a Node SEA single executable is the
   lighter route, not Electron.
+
+## Installable app (PWA)
+`public/manifest.webmanifest` + `public/sw.js` make the game installable to a home screen on
+Android, iPhone and desktop - fullscreen, landscape, its own icon. A native wrapper
+(Capacitor/Cordova) was rejected for the same reason as Electron: the game needs a live server, so
+the app would only be a webview around a URL, plus Xcode, signing and a paid Apple account.
+- **The service worker is NETWORK-FIRST, and must stay that way.** `shared/game.js` runs on both
+  sides and the physics must match; a cache-first worker could serve yesterday's client against
+  today's server and the prediction would silently drift. The cache is only an offline fallback and
+  the thing that makes the app installable. It never touches `/socket.io/` or `/clips*`.
+- Bump `CACHE` in `sw.js` if its own caching rules change; `skipWaiting` + `clients.claim` mean a new
+  deploy takes effect on the next load.
+- **Icons are generated, not binary blobs to maintain**: `node tools/make-icons.js` rasterises them
+  with a hand-rolled PNG encoder (no image dependencies). Edit `makeIcon()` and re-run.
+- **The Claude browser pane blocks service worker registration entirely** - a two-line control worker
+  fails with the same "unknown error occurred when fetching the script". So SW registration and the
+  install prompt **cannot be verified here**; check them in a real browser. The manifest, icons and
+  meta tags can be verified locally and were.
 - `render.yaml` makes Render a Blueprint deploy (`npm ci` + `node server.js`, free plan). Railway and
   Fly.io need no config beyond `npm start`; the server already honours `process.env.PORT`. Static hosts
   cannot run it.
@@ -174,6 +226,19 @@ WebRTC voice chat, reserved sounds, and the four new items.
 - `nearestOnTrack` is the most expensive call in the game (it scans every track segment). Never call it
   for something that already knows its own `s`/`lat`: pedestrians and oil slicks store theirs, and the
   server stashes each car's as `p.near` once per tick for the AI to reuse. Doing this halved the tick cost.
+
+## Keeping the server alive
+- **Each room is stepped inside its own try/catch** in the tick loop. A room that throws is logged
+  once with `[CRASH]`, sent a `fatal` event and closed; every other room keeps racing. Before this,
+  one bad room took the whole process down and ended everyone's game.
+- `uncaughtException` and `unhandledRejection` are handled: they log loudly and **do not exit**, so
+  a throw in a socket handler or a timer cannot end the session either.
+- `tools/host.js` tees the server's output to **`last-run.log`** and, if the server stops with a
+  non-zero code, prints the last error lines in a box instead of letting them scroll away.
+- Fuzzed with 1134 malformed messages across all nine socket events - server stayed up, nothing
+  thrown. Aborting 150 media downloads mid-stream also does nothing, which is worth knowing because
+  cloudflared logs every one of those as `ERR ... canceled by remote with error code 0`. That line
+  is **normal** (a browser hanging up on a video it has buffered) and `host.js` filters it out.
 
 ## Performance rules (learned the hard way - the game used to freeze on every item)
 - **Never add or remove a light during play.** three.js rebuilds the shader program for *every*
@@ -265,4 +330,4 @@ Laps/AI and the server would apply it, but no button ever re-highlighted. It loo
   `renderer.render` + `toDataURL` for exact frames.
 - Drift tuning is sensitive: `DRIFT_DRAG`, `MT_TIME` and `GRIP_MIN` together decide whether drifting is worth it.
   Re-run the lap comparison above after touching any of them.
-- Ideas not done yet: touch/mobile controls, tree collisions, track selection, chat.
+- Ideas not done yet: tree collisions, track selection, text chat.

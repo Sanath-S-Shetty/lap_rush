@@ -342,3 +342,90 @@ body.reacting #banner { top: 58vh; }
   margin-left: auto; font-size: 10px; font-weight: 800; letter-spacing: 0.5px;
   color: #1a1a1a; background: #ffa94d; padding: 2px 6px; border-radius: 5px;
 }
+
+/* ============================================================
+   PHONES / TABLETS - on-screen controls and a landscape layout
+   ============================================================ */
+body.touch { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+body.touch #camHint { display: none; }   /* keyboard hints are meaningless here */
+
+#touch {
+  position: fixed; inset: 0; z-index: 50;
+  pointer-events: none;                   /* only the pads catch touches */
+  touch-action: none;
+}
+#touch .tside {
+  position: absolute; bottom: 0;
+  display: flex; align-items: flex-end; gap: 14px;
+  padding: 0 max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-right));
+}
+#touch .tleft { left: 0; }
+#touch .tright { right: 0; }
+
+.tpad {
+  pointer-events: auto; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+  font-family: inherit; font-weight: 900; letter-spacing: 1px;
+  color: #fff; border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(14, 20, 28, 0.42);
+  backdrop-filter: blur(3px);
+  border-radius: 50%;
+  transition: transform 0.05s, background 0.05s;
+}
+.tpad.held { background: rgba(255, 255, 255, 0.5); transform: scale(0.94); }
+
+.tsteer { width: 23vmin; height: 23vmin; min-width: 72px; min-height: 72px; font-size: 7vmin; }
+.tgas   { width: 24vmin; height: 24vmin; min-width: 76px; min-height: 76px; font-size: 5vmin;
+          background: rgba(6, 214, 160, 0.4); border-color: rgba(120, 255, 215, 0.75); }
+.tbrake { width: 15vmin; height: 15vmin; min-width: 54px; min-height: 54px; font-size: 2.6vmin;
+          background: rgba(230, 57, 70, 0.35); border-color: rgba(255, 150, 150, 0.7); }
+.tdrift { width: 19vmin; height: 19vmin; min-width: 64px; min-height: 64px; font-size: 3.2vmin;
+          background: rgba(177, 74, 237, 0.38); border-color: rgba(230, 168, 255, 0.75); }
+.titem  { width: 19vmin; height: 19vmin; min-width: 64px; min-height: 64px; font-size: 3.2vmin;
+          background: rgba(255, 190, 11, 0.38); border-color: rgba(255, 221, 128, 0.8); }
+
+.tauto {
+  pointer-events: auto; position: absolute;
+  right: max(14px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top));
+  padding: 6px 11px; border-radius: 9px; font-size: 11px; font-weight: 800; letter-spacing: 1px;
+  background: rgba(10, 14, 20, 0.75); color: #9aa4b2; border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.tauto.on { background: #06d6a0; color: #06281f; border-color: #06d6a0; }
+
+/* turn-the-phone nag */
+#rotate {
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 11, 16, 0.94); text-align: center; padding: 24px;
+}
+#rotate b { display: block; font-size: 64px; line-height: 1; animation: rot 2s ease-in-out infinite; }
+#rotate p { margin: 14px 0 0; font-size: 17px; font-weight: 700; color: #cfd6de; }
+@keyframes rot { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }
+
+/* in landscape on a short screen, shrink the furniture so the road stays visible */
+@media (max-height: 460px) and (orientation: landscape) {
+  #hud { top: 8px; left: 8px; gap: 5px; }
+  .stat { padding: 4px 8px; min-width: 0; }
+  .stat span { font-size: 9px; }
+  .stat b { font-size: 14px; }
+  #minimap { width: 118px; height: 82px; top: 8px; right: 8px; }
+  #itemSlot { bottom: auto; top: 8px; left: 50%; padding: 4px 10px 4px 6px; }
+  #itemIcon { font-size: 22px; min-width: 22px; }
+  #itemName { font-size: 11px; min-width: 0; }
+  #itemSlot kbd { display: none; }
+  #driftBar { width: 150px; height: 18px; bottom: auto; top: 58px; }
+  #driftBar span { font-size: 9px; }
+  #popups { top: 92px; width: 140px; }
+  .pop { padding: 4px 8px; } .pop b { font-size: 12px; } .pop span { font-size: 10px; }
+  #banner { top: 44px; font-size: 13px; padding: 5px 11px; }
+  #countdown { font-size: 84px; top: 42%; }
+  #mystery { top: 56px; left: 8px; }
+  #mystery img { width: 22vw; max-height: 30vh; }
+  #clip video { max-height: 34vh; }
+  /* the minimap owns the top-right corner; keep the buttons off it */
+  #minimap { width: 118px; height: 82px; top: 8px; right: 8px; }
+  .tauto { top: 8px; right: 134px; }
+  #voiceBar { bottom: auto; top: 96px; right: 8px; align-items: flex-end; }
+  #voiceBtn { font-size: 10px; padding: 4px 8px; }
+  #voiceMeter { width: 80px; }
+}

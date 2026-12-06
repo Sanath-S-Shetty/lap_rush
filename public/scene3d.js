@@ -38,9 +38,15 @@ export function createScene(canvas, S, TRACK) {
   const WALL_OFF = TW / 2 + CURB + 4;
 
   // ---------- renderer / scene / camera ----------
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
+  // Phones get a lighter profile: they have a fraction of the GPU and a screen whose
+  // device pixel ratio is often 3, so rendering at full res with shadows is a slideshow.
+  const MOBILE = window.matchMedia
+    ? window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    : 'ontouchstart' in window;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !MOBILE, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 2));
+  renderer.shadowMap.enabled = !MOBILE;          // shadows are the single biggest cost
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -49,7 +55,8 @@ export function createScene(canvas, S, TRACK) {
 
   const scene = new THREE.Scene();
   const HORIZON = 0xc9def0;
-  scene.fog = new THREE.Fog(HORIZON, 2200, 11500);
+  // bring the fog in on phones so far scenery is culled sooner
+  scene.fog = new THREE.Fog(HORIZON, MOBILE ? 1500 : 2200, MOBILE ? 7000 : 11500);
   const camera = new THREE.PerspectiveCamera(70, 1, 3, 30000);
 
   // ---------- lighting ----------
@@ -673,8 +680,8 @@ export function createScene(canvas, S, TRACK) {
       },
     };
   }
-  const smokeFx = makeParticles(420, THREE.NormalBlending);
-  const sparkFx = makeParticles(420, THREE.AdditiveBlending);
+  const smokeFx = makeParticles(MOBILE ? 180 : 420, THREE.NormalBlending);
+  const sparkFx = makeParticles(MOBILE ? 180 : 420, THREE.AdditiveBlending);
 
   // Drift charge tiers: the sparks change colour as the mini-turbo grows.
   const TIER_COLOR = [

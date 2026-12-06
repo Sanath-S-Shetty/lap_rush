@@ -594,16 +594,49 @@ setInterval(() => {
   }
 }, 500);
 
+// A thrown error used to kill the whole process, which ends the game for everyone in
+// every room. Each room is now stepped inside its own try/catch: a room that breaks is
+// reported once and closed, and everybody else keeps racing.
+const brokenRooms = new Set();
+function roomFailed(room, where, err) {
+  const key = room.code + ':' + where;
+  if (!brokenRooms.has(key)) {
+    brokenRooms.add(key);
+    console.error(`\n[CRASH] room ${room.code} failed in ${where}:`);
+    console.error(err && err.stack ? err.stack : err);
+    console.error('[CRASH] that room has been closed; other rooms are unaffected.\n');
+  }
+  try {
+    io.to(room.code).emit('fatal', { message: 'This room hit an error and had to close. Start a new one.' });
+  } catch (e) { /* nothing more we can do */ }
+  rooms.delete(room.code);
+}
+
 let reapTick = 0;
 setInterval(() => {
   const now = Date.now();
   // sweep for players who never came back about once a second, not every tick
   const sweep = (reapTick = (reapTick + 1) % CONFIG.TICK_RATE) === 0;
   for (const room of [...rooms.values()]) {
-    if (sweep && !reapDisconnected(room, now)) continue; // room closed, nobody left
-    updateRoom(room, now);
+    try {
+      if (sweep && !reapDisconnected(room, now)) continue; // room closed, nobody left
+      updateRoom(room, now);
+    } catch (err) {
+      roomFailed(room, 'the game loop', err);
+    }
   }
 }, 1000 / CONFIG.TICK_RATE);
+
+// Last line of defence. Something thrown outside the loop (a socket handler, a timer)
+// would otherwise take the process down silently and end everyone's game.
+process.on('uncaughtException', (err) => {
+  console.error('\n[CRASH] uncaught exception — the game is still running:');
+  console.error(err && err.stack ? err.stack : err);
+});
+process.on('unhandledRejection', (err) => {
+  console.error('\n[CRASH] unhandled promise rejection — the game is still running:');
+  console.error(err && err.stack ? err.stack : err);
+});
 
 server.listen(PORT, () => {
   console.log('\n🏁 Lap Rush running!\n');

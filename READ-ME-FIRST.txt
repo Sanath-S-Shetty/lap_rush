@@ -1,0 +1,108 @@
+===============================================================
+  LAP RUSH  -  how to start a game
+===============================================================
+
+  You only need to do ONE thing:
+
+      Double-click  HOST-THIS-GAME.bat       (Windows)
+      Double-click  HOST-THIS-GAME.command   (Mac)
+
+  A black window opens and, after a moment, shows a box with a
+  link in it, like:
+
+      https://something-random.trycloudflare.com
+
+  Send that link to your friends. Everyone opens it in their
+  browser and you are racing.
+
+  KEEP THE BLACK WINDOW OPEN while you play.
+  Closing it ends the game for everyone.
+
+
+---------------------------------------------------------------
+  FIRST TIME ONLY
+---------------------------------------------------------------
+
+  If the window says Node.js is missing:
+
+    1. Go to  https://nodejs.org
+    2. Click the big green LTS button and install it
+    3. Double-click HOST-THIS-GAME again
+
+  The very first run spends a minute or two downloading what
+  the game needs. After that it starts in seconds.
+
+
+---------------------------------------------------------------
+  PUT IT ON YOUR PHONE LIKE AN APP
+---------------------------------------------------------------
+
+  Open the link on your phone, then:
+
+    Android  - menu (three dots) -> Install app
+    iPhone   - Share button -> Add to Home Screen
+
+  You get a Lap Rush icon on your home screen that opens
+  fullscreen with no browser bar. It still needs internet -
+  it is a multiplayer game.
+
+
+---------------------------------------------------------------
+  HOW TO PLAY
+---------------------------------------------------------------
+
+  W A S D  or arrow keys  . . . drive
+  SHIFT (hold) + steer  . . . . drift - release for a speed boost
+  SHIFT in the air  . . . . . . do a stunt, land it for a boost
+  SPACE . . . . . . . . . . . . use your item (or shoot)
+  C . . . . . . . . . . . . . . change camera
+  M . . . . . . . . . . . . . . sound on/off
+  V . . . . . . . . . . . . . . talk to the other players
+  B . . . . . . . . . . . . . . mute your microphone
+
+  Drifting is the whole game. Hold SHIFT through a corner, let
+  go, and you fire out of it. Do it badly and you are slower
+  than if you had never tried.
+
+  Grab the floating "?" boxes for items - but only 2 of every 4
+  actually contain one. The others are a joke at your expense.
+
+
+---------------------------------------------------------------
+  ANYONE CAN HOST
+---------------------------------------------------------------
+
+  It does not have to be the same person every time. Whoever
+  runs HOST-THIS-GAME is the host for that session.
+
+  Tip: the host has the best connection of anyone, so if one of
+  you has shaky internet, let someone else host.
+
+
+---------------------------------------------------------------
+  IF SOMETHING GOES WRONG
+---------------------------------------------------------------
+
+  Window flashes and disappears
+      Node.js is probably not installed - see FIRST TIME ONLY.
+
+  "Lap Rush is ALREADY running on this computer"
+      You have another black window open from an earlier game.
+      Use that one - it has the link in it - or close it and
+      start again.
+
+  No link appears after a minute
+      Check you are online. Close the window and try again.
+
+  A friend cannot open the link
+      Make sure you sent the whole address, starting https://
+      The link changes every time you start the game, so send
+      the new one each session.
+
+  Someone's connection drops mid-race
+      Nothing to do. An AI drives their car and they get it
+      back automatically when they reconnect.
+
+
+  README.md has the full details if you are curious about how
+  any of it works.

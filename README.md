@@ -1,7 +1,11 @@
 # 🏁 Lap Rush: multiplayer browser racing
 
 A 3D kart-style racing game with a chase camera behind your car and a cockpit view. Play solo against AI racers,
-or create a room and let up to 3 friends join with a 4-letter code. Up to **8 cars on the grid**.
+or create a room and let up to **7 friends** join with a 4-letter code — 8 cars on the grid, with AI filling any
+empty seats. Voice chat built in.
+
+> **Just want to play?** Double-click **`HOST-THIS-GAME.bat`** (Windows) or **`HOST-THIS-GAME.command`** (Mac)
+> and send people the link it prints. See **`READ-ME-FIRST.txt`** — the rest of this file is for developers.
 
 It is built around one idea: **drifting is the fast way round**. Grip washes out as you go faster, so you cannot
 just hold the throttle through the corners — hold SHIFT, slide, bank the charge, and fire out of the corner on a
@@ -22,7 +26,40 @@ npm start
 Open http://localhost:3000, create a room and hit **Start race** — the AI racers will fill the grid, so it is
 worth playing on your own. To test multiplayer alone, open a second browser tab and join your own room.
 
-### Controls
+### Install it as an app
+
+Lap Rush is a **PWA**, so it installs to a home screen with its own icon and opens fullscreen with
+no browser bar — on Android, iPhone, Windows and Mac. No app store, no download.
+
+| | How |
+|---|---|
+| **Android / Chrome** | Open the link → menu **⋮** → *Install app* (or the prompt that appears) |
+| **iPhone / Safari** | Open the link → **Share** → *Add to Home Screen* |
+| **Desktop Chrome / Edge** | The install icon **⊕** in the address bar |
+
+It still needs a connection — it's a multiplayer game, so there's nothing to play offline. The
+service worker is **network-first** on purpose: it never serves stale code, because the client
+physics must match the server's.
+
+Installing requires an **https** link, so use your Render URL or the `npm run host` tunnel link.
+
+### On a phone
+
+Just open the link — the game spots a touchscreen and puts on-screen controls up by itself.
+Turn the phone sideways (it will nag you if you don't).
+
+- **Left thumb:** ◀ ▶ to steer
+- **Right thumb:** DRIFT, ITEM, BRAKE
+- **AUTO GO** (top right) holds the throttle for you, so you only steer and drift. Tap it for
+  MANUAL and you get a GO pedal instead.
+
+Phones also get a lighter renderer — no shadows, lower resolution, fewer particles and nearer fog —
+so it stays smooth on hardware far weaker than a laptop.
+
+If you're on a touchscreen laptop and want the pads, add `?touch=1` to the link. `?touch=0` forces
+them off.
+
+### Controls (keyboard)
 
 | Key | Action |
 |---|---|
@@ -258,6 +295,8 @@ prediction, so a server in another country is still playable.
 ## Project structure
 
 ```
+READ-ME-FIRST.txt  plain-English instructions for whoever is hosting (no code knowledge needed)
+HOST-THIS-GAME.bat double-click to host on Windows  (.command for Mac/Linux)
 server.js          game server: rooms, settings, authoritative physics, laps, rankings, slipstream, scoring
 bots.js            the AI drivers: racing line, braking, drifting, dodging, item tactics
 hazards.js         server-side pedestrians, item boxes, oil, bombs, missiles, thunder, shields

@@ -8,6 +8,7 @@ import { createScene } from './scene3d.js';
 import { createSound } from './sound.js';
 import { createClips } from './clips.js';
 import { createVoice } from './voice.js';
+import { createTouch, isTouchDevice } from './touch.js';
 
 (() => {
   'use strict';
@@ -43,6 +44,8 @@ import { createVoice } from './voice.js';
   // ---------- input ----------
   const keys = { up: false, down: false, left: false, right: false, drift: false, fire: false };
   let lastShotAt = 0;
+  const TOUCH = isTouchDevice();
+  let touch = null;   // built after the UI exists, further down
   const ITEM_ICON = {
     oil: '🛢️', bomb: '💣', nitro: '⚡', shield: '🛡️', missile: '🚀', thunder: '🌩️',
     smoke: '💨', fly: '✈️', gun: '🔫', flip: '🙃',
@@ -78,10 +81,7 @@ import { createVoice } from './voice.js';
     if (e.code === 'Space') {
       e.preventDefault();
       keys.fire = true;   // held down: keeps the machine gun shooting (see fixedStep)
-      if (!e.repeat && state && state.phase === 'racing') {
-        const mine = state.players.find((p) => p.id === myId);
-        if (mine && mine.item) socket.emit('useItem', { back: keys.down }); // hold S/Down to throw backwards
-      }
+      if (!e.repeat) useHeldItem();
     }
     if (e.code === 'KeyM' && !e.repeat) {
       const m = sound.toggleMute();
@@ -103,6 +103,37 @@ import { createVoice } from './voice.js';
     if (k) keys[k] = false;
   });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+  // Using an item: shared by the SPACE key and the on-screen ITEM button.
+  function useHeldItem() {
+    if (!state || state.phase !== 'racing') return;
+    const mine = state.players.find((p) => p.id === myId);
+    if (mine && mine.item) socket.emit('useItem', { back: keys.down }); // brake held = throw backwards
+  }
+
+  // ---------- phones and tablets ----------
+  if (TOUCH) {
+    document.body.classList.add('touch');
+    touch = createTouch($('touch'), keys, { onItem: useHeldItem });
+
+    // A racing game wants landscape; nag gently until they turn it.
+    const checkRotate = () => {
+      const portrait = innerHeight > innerWidth;
+      $('rotate').hidden = !(portrait && state && state.phase !== 'lobby');
+    };
+    addEventListener('resize', checkRotate);
+    addEventListener('orientationchange', checkRotate);
+    window.__checkRotate = checkRotate;
+
+    // Go fullscreen on the first tap so the browser chrome stops eating the screen.
+    // iPhone Safari ignores this, which is fine - the layout copes either way.
+    const goFull = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+      removeEventListener('pointerdown', goFull);
+    };
+    addEventListener('pointerdown', goFull, { once: false });
+  }
 
   // ---------- menu ----------
   const nameInput = $('name'), codeInput = $('code');
@@ -776,6 +807,13 @@ import { createVoice } from './voice.js';
       world: state && state.world,
     });
 
+    // touch controls only while actually driving, and auto-gas holds the throttle
+    if (touch) {
+      const driving = !!(racingView && state.phase === 'racing');
+      $('touch').hidden = !driving;
+      touch.update(driving);
+      if (window.__checkRotate) window.__checkRotate();
+    }
     mm.hidden = !racingView;
     $('camHint').hidden = !racingView;
     $('itemSlot').hidden = !(racingView && state.phase === 'racing');

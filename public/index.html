@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1b2a1c">
+  <!-- installable app: home-screen icon, fullscreen launch, no browser bar -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Lap Rush">
   <title>Lap Rush · multiplayer racing</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
   <link rel="stylesheet" href="style.css">
@@ -71,6 +79,9 @@
     <span id="driftLabel">SHIFT = drift</span>
   </div>
   <div id="popups"></div>
+  <!-- on-screen driving controls, built at runtime on touch devices -->
+  <div id="touch" hidden></div>
+  <div id="rotate" hidden><div><b>↻</b><p>Turn your phone sideways to race</p></div></div>
   <!-- reactions stack at the top middle of the screen, where you cannot miss them -->
   <div id="reactions">
     <div id="clip"><video playsinline preload="auto"></video></div>
@@ -90,6 +101,15 @@
     <p id="waitHost2" class="hint">Waiting for the host to start the next race…</p>
   </div>
 
+  <script>
+    // Register the service worker so the game can be installed to a home screen.
+    // It is network-first, so this never serves stale game code (see public/sw.js).
+    // isSecureContext is already true for https and for localhost, which is exactly
+    // where browsers allow a service worker at all.
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+  </script>
   <script type="importmap">{ "imports": { "three": "/vendor/three/three.module.js" } }</script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/shared/game.js"></script>
