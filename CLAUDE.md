@@ -149,10 +149,24 @@ players talk while racing; thunder should play aaagg; smoke bomb / flight / gun 
 WebRTC voice chat, reserved sounds, and the four new items.
 
 ## Hosting
+- **`npm run host`** (`tools/host.js`) makes the owner's own machine the server: it spawns `server.js`,
+  opens a Cloudflare quick tunnel (`npx -y cloudflared`, downloaded on first run) and prints the public
+  https link. `npm run host:lan` skips the tunnel for local play. This is usually better than the free
+  Render plan - a whole CPU instead of 0.1, no 15-minute sleep, and voice chat works because the tunnel
+  is https. Costs: the PC must stay on and the quick tunnel's URL changes every run.
+  Note the tunnel exposes the machine publicly, so **the user starts it themselves** - do not run
+  `npm run host` for them.
+- **`HOST-THIS-GAME.bat` / `.command`** are double-click launchers so a *friend* can host without
+  touching a terminal: they check for Node, run `npm install` on first use, then `npm run host`.
+  The intended path for them is GitHub → Code → Download ZIP → unzip → double-click. Keep these
+  friendly and dependency-free; they are the only files a non-technical player ever opens.
+- **A desktop app (Electron/Tauri) was considered and rejected**: ~100 MB and a build pipeline to
+  wrap what is already a small Node script, and it would still need the same tunnel. Revisit only if
+  players should host without installing Node at all - then a Node SEA single executable is the
+  lighter route, not Electron.
 - `render.yaml` makes Render a Blueprint deploy (`npm ci` + `node server.js`, free plan). Railway and
   Fly.io need no config beyond `npm start`; the server already honours `process.env.PORT`. Static hosts
-  cannot run it. The README has the full guide, including a `npx cloudflared tunnel` option for playing
-  immediately without deploying.
+  cannot run it.
 - **The media folders must be committed** - the server scans them at startup. `.gitignore` deliberately
   only ignores `node_modules/` and editor cruft.
 - Server cost is about **0.34 ms per tick** for a full 8-car grid (~2% of a core), measured with all

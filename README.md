@@ -151,26 +151,75 @@ Run `npm start` and the server prints a line like `Friends on your Wi-Fi: http:/
 Friends on the same network open that address. On Windows click **Allow** if the firewall asks.
 Some college/hostel networks block device-to-device traffic — if so, use option 2 or 3.
 
-### 2. Play right now over the internet — a tunnel
+### 2. Your computer is the server — one command
 
-Your PC stays the server; a tunnel gives it a public HTTPS address. Nothing to sign up for:
-
-```bash
-npm start
-```
-
-Then in a **second terminal**:
+This is the best option if you don't mind leaving your PC on while you play. Your machine runs the
+game and a tunnel gives it a public HTTPS address, so friends anywhere can join:
 
 ```bash
-npx cloudflared tunnel --url http://localhost:3000
+npm run host
 ```
 
-It prints a `https://something.trycloudflare.com` URL — send that to your friend. It works until you
-close it, and your PC must stay on. (`npx localtunnel --port 3000` is an alternative.)
+That's it. It starts the server, opens the tunnel and prints the link to share:
+
+```
+  ┌──────────────────────────────────────────────────────┐
+  │ Lap Rush is live — your computer is the server       │
+  │                                                      │
+  │ Send your friends this link:                         │
+  │    https://lively-pine-forest-quiz.trycloudflare.com │
+  │                                                      │
+  │ Voice chat (V) works on this link because it is https│
+  └──────────────────────────────────────────────────────┘
+```
+
+**No account, no port forwarding, no router settings.** The tunnel dials *out* from your machine, so
+your firewall never has to let anything in. The first run downloads `cloudflared` (~30 MB) and caches
+it; after that it starts in seconds.
+
+Why this often beats a free cloud host:
+
+- **A real CPU.** Render's free plan gives 0.1 of a core; your laptop gives you the whole thing.
+- **No sleeping.** Free cloud instances nap after ~15 minutes idle and take ~50s to wake.
+- **Voice chat works**, because the link is https.
+- **Lower latency for people near you.**
+
+The trade-offs: your PC has to stay on and the terminal window has to stay open (Ctrl+C ends the game
+for everyone), and the free tunnel gives you a **new random link every time** you start it.
+
+Local network only, no tunnel:
+
+```bash
+npm run host:lan
+```
+
+(Voice chat will not work that way — browsers only release the microphone on a secure address.)
+
+### 2b. Letting a friend host instead
+
+Anyone can be the server — it doesn't have to be the same person every time. Send them here and
+they don't need to know anything about code:
+
+> **Hosting Lap Rush**
+> 1. Install **Node.js** from [nodejs.org](https://nodejs.org) (the big green **LTS** button). One time only.
+> 2. Download this project: on the GitHub page, **Code → Download ZIP**, then unzip it.
+> 3. Double-click **`HOST-THIS-GAME.bat`** (Windows) or **`HOST-THIS-GAME.command`** (Mac).
+> 4. Wait for the box with the link, and send that link to everyone.
+>
+> Keep the window open while you play — closing it ends the game for everyone.
+
+The launcher checks Node is installed, installs the game's bits the first time, then starts the
+server and the tunnel. First run takes a couple of minutes; after that it's seconds.
+
+On a Mac, if double-clicking does nothing, run `chmod +x HOST-THIS-GAME.command` in Terminal once.
+
+**Whoever hosts gets the best connection** — their own machine has no network latency to the server,
+so if one of you has a weak connection, let someone else host.
 
 ### 3. A permanent link — deploy to Render (free)
 
-Best if you want a URL that keeps working. This repo has a `render.yaml`, so Render configures itself.
+Best if you want a URL that keeps working when your PC is off. This repo has a `render.yaml`, so
+Render configures itself.
 
 **Step 1 — put the project on GitHub** (from the project folder):
 

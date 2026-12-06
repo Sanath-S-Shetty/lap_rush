@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test:bots": "node tools/bot-race.js"
+    "test:bots": "node tools/bot-race.js",
+    "host": "node tools/host.js",
+    "host:lan": "node tools/host.js --lan-only"
   },
   "engines": {
     "node": ">=18"
